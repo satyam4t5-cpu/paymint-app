@@ -1,4 +1,4 @@
-export type OrderStatus = "pending" | "success" | "cancelled";
+export type OrderStatus = "pending" | "success" | "cancelled" | "timeout";
 
 export interface Order {
   id: string;
@@ -6,6 +6,7 @@ export interface Order {
   reward: number;
   status: OrderStatus;
   date: string;
+  time: string;
   utrNumber?: string;
   cancelReason?: string;
 }
@@ -60,4 +61,16 @@ export function updateOrder(id: string, updates: Partial<Order>) {
 
 export function generateOrderId(): string {
   return "ORD" + Date.now().toString().slice(-8) + Math.floor(Math.random() * 100);
+}
+
+export function nowTime(): string {
+  return new Date().toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit", hour12: true });
+}
+
+export function nowDate(): string {
+  const d = new Date();
+  const dd = String(d.getDate()).padStart(2, "0");
+  const mm = String(d.getMonth() + 1).padStart(2, "0");
+  const yyyy = d.getFullYear();
+  return `${dd}/${mm}/${yyyy}`;
 }

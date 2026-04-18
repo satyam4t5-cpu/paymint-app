@@ -7,13 +7,14 @@ import BuyPage from "@/pages/BuyPage";
 import OrderPage from "@/pages/OrderPage";
 import TeamPage from "@/pages/TeamPage";
 import MyPage from "@/pages/MyPage";
+import TransactionPage from "@/pages/TransactionPage";
 import { getUser } from "@/lib/storage";
 import type { User as UserType } from "@/lib/storage";
 import { T, Lang } from "@/lib/translations";
 
 type Page = "login" | "register" | "app";
 type Tab = "home" | "order" | "team" | "my";
-type SubView = "home" | "buy" | "sell" | null;
+type SubView = "home" | "buy" | "sell" | "transactions" | null;
 
 export default function App() {
   const [page, setPage] = useState<Page>("login");
@@ -71,54 +72,57 @@ export default function App() {
   return (
     <div style={{ background: "#F5F6FA", minHeight: "100vh" }}>
       <div className="mobile-container">
-        {/* Sub Views */}
+
+        {/* BUY */}
         {subView === "buy" && (
           <div className="page-transition">
             <BuyPage lang={lang} onBack={() => setSubView(null)} onOrdersRefresh={handleOrdersRefresh} />
           </div>
         )}
 
+        {/* TRANSACTIONS */}
+        {subView === "transactions" && (
+          <div className="page-transition">
+            <TransactionPage onBack={() => setSubView(null)} />
+          </div>
+        )}
+
+        {/* SELL / WITHDRAW */}
         {subView === "sell" && (
           <div className="page-transition" style={{ paddingBottom: "90px" }}>
-            <div style={{ padding: "16px 20px", display: "flex", alignItems: "center", gap: "12px", background: "#fff", borderBottom: "1px solid #F0F0F0" }}>
+            <div style={{ padding: "14px 18px", display: "flex", alignItems: "center", gap: "12px", background: "#fff", borderBottom: "1px solid #F0F0F0" }}>
               <button onClick={() => setSubView(null)} style={{ background: "#F5F6FA", border: "none", borderRadius: "10px", padding: "8px", cursor: "pointer", display: "flex" }}>
                 <Home size={20} color="#1A1A2E" />
               </button>
-              <h2 style={{ fontSize: "18px", fontWeight: "800", color: "#1A1A2E", margin: 0 }}>Withdraw</h2>
+              <h2 style={{ fontSize: "17px", fontWeight: "800", color: "#1A1A2E", margin: 0 }}>Withdraw</h2>
             </div>
-            <div style={{ padding: "16px 20px" }}>
-              <div className="pm-card" style={{ marginBottom: "16px", background: "linear-gradient(135deg, #1A1A2E, #2D2D54)" }}>
+            <div style={{ padding: "14px 16px" }}>
+              <div className="pm-card" style={{ marginBottom: "14px", background: "linear-gradient(135deg, #1A1A2E, #2D2D54)" }}>
                 <p style={{ fontSize: "12px", color: "rgba(255,255,255,0.6)", margin: "0 0 4px" }}>Available Balance</p>
-                <p style={{ fontSize: "28px", fontWeight: "800", color: "#fff", margin: 0 }}>₹{user.balance.toFixed(2)}</p>
+                <p style={{ fontSize: "26px", fontWeight: "800", color: "#fff", margin: 0 }}>₹{user.balance.toFixed(2)}</p>
               </div>
-              <div style={{ marginBottom: "16px" }}>
-                <label style={{ fontSize: "13px", fontWeight: "600", color: "#555", display: "block", marginBottom: "8px" }}>Withdraw Amount</label>
+              <div style={{ marginBottom: "14px" }}>
+                <label style={{ fontSize: "13px", fontWeight: "600", color: "#555", display: "block", marginBottom: "7px" }}>Withdraw Amount</label>
                 <input className="pm-input" type="number" placeholder="Enter amount (₹)" />
               </div>
-              <div style={{ marginBottom: "24px" }}>
-                <label style={{ fontSize: "13px", fontWeight: "600", color: "#555", display: "block", marginBottom: "8px" }}>Bank Account / UPI ID</label>
+              <div style={{ marginBottom: "22px" }}>
+                <label style={{ fontSize: "13px", fontWeight: "600", color: "#555", display: "block", marginBottom: "7px" }}>Bank Account / UPI ID</label>
                 <input className="pm-input" type="text" placeholder="Enter bank account or UPI ID" />
               </div>
-              <button className="pm-btn-yellow" onClick={() => alert("Withdrawal request submitted! Processing within 1-3 days.")}>Request Withdrawal</button>
-              <div style={{ marginTop: "14px", padding: "14px", background: "#FFF8E1", borderRadius: "12px" }}>
-                <p style={{ fontSize: "13px", color: "#F57F17", fontWeight: "600", margin: "0 0 4px" }}>Processing Time</p>
-                <p style={{ fontSize: "12px", color: "#9CA3AF", margin: 0 }}>Withdrawals are processed within 1-3 business days</p>
+              <button className="pm-btn-yellow">Request Withdrawal</button>
+              <div style={{ marginTop: "12px", padding: "12px", background: "#FFF8E1", borderRadius: "12px" }}>
+                <p style={{ fontSize: "12px", color: "#F57F17", fontWeight: "600", margin: "0 0 3px" }}>Processing Time</p>
+                <p style={{ fontSize: "12px", color: "#9CA3AF", margin: 0 }}>Withdrawals processed within 1-3 business days</p>
               </div>
             </div>
           </div>
         )}
 
-        {/* Main Tab Views */}
+        {/* MAIN TABS */}
         {subView === null && (
           <>
             {activeTab === "home" && (
-              <HomePage
-                user={user}
-                lang={lang}
-                onBuy={() => setSubView("buy")}
-                onSell={() => setSubView("sell")}
-                onOrders={() => setActiveTab("order")}
-              />
+              <HomePage user={user} lang={lang} onBuy={() => setSubView("buy")} onSell={() => setSubView("sell")} onOrders={() => setActiveTab("order")} />
             )}
             {activeTab === "order" && <OrderPage lang={lang} refreshKey={ordersKey} />}
             {activeTab === "team" && <TeamPage user={user} lang={lang} />}
@@ -128,27 +132,30 @@ export default function App() {
                 lang={lang}
                 onLangChange={handleLangChange}
                 onLogout={handleLogout}
+                onTransactions={() => setSubView("transactions")}
               />
             )}
           </>
         )}
 
-        {/* Bottom Navigation */}
-        <div className="bottom-nav">
-          {TABS.map((tab) => {
-            const isActive = activeTab === tab.id && subView === null;
-            return (
-              <div
-                key={tab.id}
-                className={`nav-item${isActive ? " active" : ""}`}
-                onClick={() => { setActiveTab(tab.id); setSubView(null); }}
-              >
-                <div className="nav-icon">{tab.icon}</div>
-                <span className="nav-label">{tab.label}</span>
-              </div>
-            );
-          })}
-        </div>
+        {/* BOTTOM NAV — hide when in subViews (except show for main nav feel) */}
+        {(subView === null) && (
+          <div className="bottom-nav">
+            {TABS.map((tab) => {
+              const isActive = activeTab === tab.id;
+              return (
+                <div
+                  key={tab.id}
+                  className={`nav-item${isActive ? " active" : ""}`}
+                  onClick={() => { setActiveTab(tab.id); setSubView(null); }}
+                >
+                  <div className="nav-icon">{tab.icon}</div>
+                  <span className="nav-label">{tab.label}</span>
+                </div>
+              );
+            })}
+          </div>
+        )}
       </div>
     </div>
   );
