@@ -17,15 +17,6 @@ export interface User {
   language: "en" | "hi";
 }
 
-function generateUID(): string {
-  const chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
-  let uid = "PM";
-  for (let i = 0; i < 8; i++) {
-    uid += chars[Math.floor(Math.random() * chars.length)];
-  }
-  return uid;
-}
-
 export function getUser(): User | null {
   const raw = localStorage.getItem("paymint_user");
   if (!raw) return null;
@@ -34,14 +25,6 @@ export function getUser(): User | null {
 
 export function saveUser(user: User) {
   localStorage.setItem("paymint_user", JSON.stringify(user));
-}
-
-export function createUser(phone: string): User {
-  const existing = getUser();
-  if (existing && existing.phone === phone) return existing;
-  const user: User = { phone, uid: generateUID(), balance: 0, language: "en" };
-  saveUser(user);
-  return user;
 }
 
 export function updateUserLanguage(lang: "en" | "hi") {
