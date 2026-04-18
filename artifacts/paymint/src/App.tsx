@@ -2,6 +2,9 @@ import { useState, useEffect } from "react";
 import { Home, ClipboardList, Users, User } from "lucide-react";
 import LoginPage from "@/pages/LoginPage";
 import RegisterPage from "@/pages/RegisterPage";
+import ForgotPasswordPage from "@/pages/ForgotPasswordPage";
+import AdminLoginPage from "@/pages/AdminLoginPage";
+import AdminDashboard from "@/pages/AdminDashboard";
 import HomePage from "@/pages/HomePage";
 import BuyPage from "@/pages/BuyPage";
 import OrderPage from "@/pages/OrderPage";
@@ -12,7 +15,7 @@ import { getUser } from "@/lib/storage";
 import type { User as UserType } from "@/lib/storage";
 import { T, Lang } from "@/lib/translations";
 
-type Page = "login" | "register" | "app";
+type Page = "login" | "register" | "forgot" | "app" | "admin-login" | "admin";
 type Tab = "home" | "order" | "team" | "my";
 type SubView = "home" | "buy" | "sell" | "transactions" | null;
 
@@ -25,11 +28,21 @@ export default function App() {
   const [ordersKey, setOrdersKey] = useState(0);
 
   useEffect(() => {
+    // Check admin mode
+    if (localStorage.getItem("paymint_admin") === "1") {
+      setPage("admin");
+      return;
+    }
+    // Check user session
     const stored = getUser();
     if (stored) {
       setUser(stored);
       setLang(stored.language ?? "en");
       setPage("app");
+    }
+    // Check URL for admin
+    if (window.location.hash === "#admin") {
+      setPage("admin-login");
     }
   }, []);
 
@@ -55,6 +68,13 @@ export default function App() {
     setOrdersKey((k) => k + 1);
   }
 
+  function handleNavigate(p: string) {
+    if (p === "login") setPage("login");
+    else if (p === "register") setPage("register");
+    else if (p === "forgot") setPage("forgot");
+    else if (p === "admin") setPage("admin-login");
+  }
+
   const t = T[lang];
 
   const TABS: { id: Tab; icon: React.ReactNode; label: string }[] = [
@@ -64,8 +84,24 @@ export default function App() {
     { id: "my", icon: <User size={22} />, label: t.my },
   ];
 
-  if (page === "login") return <div style={{ background: "#F5F6FA", minHeight: "100vh" }}><LoginPage onLogin={handleLogin} onNavigate={(p) => setPage(p as Page)} /></div>;
-  if (page === "register") return <div style={{ background: "#F5F6FA", minHeight: "100vh" }}><RegisterPage onLogin={handleLogin} onNavigate={(p) => setPage(p as Page)} /></div>;
+  // Admin login page
+  if (page === "admin-login") {
+    return <AdminLoginPage onLogin={() => setPage("admin")} />;
+  }
+
+  // Admin dashboard
+  if (page === "admin") {
+    if (localStorage.getItem("paymint_admin") !== "1") {
+      setPage("admin-login");
+      return null;
+    }
+    return <AdminDashboard onLogout={() => { setPage("login"); }} />;
+  }
+
+  // Auth pages
+  if (page === "login") return <div style={{ background: "#fff", minHeight: "100vh" }}><LoginPage onLogin={handleLogin} onNavigate={handleNavigate} /></div>;
+  if (page === "register") return <div style={{ background: "#fff", minHeight: "100vh" }}><RegisterPage onLogin={handleLogin} onNavigate={handleNavigate} /></div>;
+  if (page === "forgot") return <div style={{ background: "#fff", minHeight: "100vh" }}><ForgotPasswordPage onBack={() => setPage("login")} /></div>;
 
   if (!user) return null;
 
@@ -87,7 +123,7 @@ export default function App() {
           </div>
         )}
 
-        {/* SELL / WITHDRAW */}
+        {/* SELL */}
         {subView === "sell" && (
           <div className="page-transition" style={{ paddingBottom: "90px" }}>
             <div style={{ padding: "14px 18px", display: "flex", alignItems: "center", gap: "12px", background: "#fff", borderBottom: "1px solid #F0F0F0" }}>
@@ -97,7 +133,7 @@ export default function App() {
               <h2 style={{ fontSize: "17px", fontWeight: "800", color: "#1A1A2E", margin: 0 }}>Withdraw</h2>
             </div>
             <div style={{ padding: "14px 16px" }}>
-              <div className="pm-card" style={{ marginBottom: "14px", background: "linear-gradient(135deg, #1A1A2E, #2D2D54)" }}>
+              <div className="pm-card" style={{ marginBottom: "14px", background: "linear-gradient(135deg,#1A1A2E,#2D2D54)" }}>
                 <p style={{ fontSize: "12px", color: "rgba(255,255,255,0.6)", margin: "0 0 4px" }}>Available Balance</p>
                 <p style={{ fontSize: "26px", fontWeight: "800", color: "#fff", margin: 0 }}>₹{user.balance.toFixed(2)}</p>
               </div>
@@ -121,34 +157,20 @@ export default function App() {
         {/* MAIN TABS */}
         {subView === null && (
           <>
-            {activeTab === "home" && (
-              <HomePage user={user} lang={lang} onBuy={() => setSubView("buy")} onSell={() => setSubView("sell")} onOrders={() => setActiveTab("order")} />
-            )}
+            {activeTab === "home" && <HomePage user={user} lang={lang} onBuy={() => setSubView("buy")} onSell={() => setSubView("sell")} onOrders={() => setActiveTab("order")} />}
             {activeTab === "order" && <OrderPage lang={lang} refreshKey={ordersKey} />}
             {activeTab === "team" && <TeamPage user={user} lang={lang} />}
-            {activeTab === "my" && (
-              <MyPage
-                user={user}
-                lang={lang}
-                onLangChange={handleLangChange}
-                onLogout={handleLogout}
-                onTransactions={() => setSubView("transactions")}
-              />
-            )}
+            {activeTab === "my" && <MyPage user={user} lang={lang} onLangChange={handleLangChange} onLogout={handleLogout} onTransactions={() => setSubView("transactions")} />}
           </>
         )}
 
-        {/* BOTTOM NAV — hide when in subViews (except show for main nav feel) */}
-        {(subView === null) && (
+        {/* BOTTOM NAV */}
+        {subView === null && (
           <div className="bottom-nav">
             {TABS.map((tab) => {
               const isActive = activeTab === tab.id;
               return (
-                <div
-                  key={tab.id}
-                  className={`nav-item${isActive ? " active" : ""}`}
-                  onClick={() => { setActiveTab(tab.id); setSubView(null); }}
-                >
+                <div key={tab.id} className={`nav-item${isActive ? " active" : ""}`} onClick={() => { setActiveTab(tab.id); setSubView(null); }}>
                   <div className="nav-icon">{tab.icon}</div>
                   <span className="nav-label">{tab.label}</span>
                 </div>
