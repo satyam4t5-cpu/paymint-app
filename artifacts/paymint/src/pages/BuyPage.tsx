@@ -17,10 +17,10 @@ const SMALL_ORDERS = [100, 150, 200, 250, 300, 400, 500, 600, 700, 800, 900, 999
 
 const UPI_APPS = [
   { id: "phonepe", name: "PhonePe", logo: "https://i.postimg.cc/0yHdMTys/phonepe-icon.png", upiId: "paymint@ybl", holder: "Paymint Pvt Ltd" },
-  { id: "paytm", name: "Paytm", logo: "https://i.postimg.cc/mgVpdpZ3/Screenshot-20260418-163836-Google.jpg", upiId: "paymint@paytm", holder: "Paymint Pvt Ltd" },
+  { id: "paytm", name: "Paytm", logo: "https://i.ibb.co/xKkySZwk/Screenshot-20260418-163836-Google.jpg", upiId: "paymint@paytm", holder: "Paymint Pvt Ltd" },
   { id: "mobikwik", name: "Mobikwik", logo: "https://i.postimg.cc/qRHK24fK/Screenshot-20260418-164437-Google.jpg", upiId: "paymint@mobikwik", holder: "Paymint Pvt Ltd" },
-  { id: "freecharge", name: "Freecharge", logo: "https://i.postimg.cc/DwC5QWBV/freecharge-in-mumbai-online-dth-recharge-services-sun-tv-f82vizq9mv.jpg", upiId: "paymint@freecharge", holder: "Paymint Pvt Ltd" },
-  { id: "airtel", name: "Airtel", logo: "https://i.postimg.cc/L62Vrkbv/30455c9384889-57ee562a4fba0.jpg", upiId: "paymint@airtel", holder: "Paymint Pvt Ltd" },
+  { id: "freecharge", name: "Freecharge", logo: "https://i.ibb.co/rR6rch2q/freecharge-in-mumbai-online-dth-recharge-services-sun-tv-f82vizq9mv.jpg", upiId: "paymint@freecharge", holder: "Paymint Pvt Ltd" },
+  { id: "airtel", name: "Airtel", logo: "https://i.ibb.co/DPcDjXdX/30455c9384889-57ee562a4fba0.jpg", upiId: "paymint@airtel", holder: "Paymint Pvt Ltd" },
 ];
 
 const CANCEL_REASONS = [

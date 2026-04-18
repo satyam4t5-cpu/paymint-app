@@ -5,8 +5,8 @@ import { getOrders } from "@/lib/storage";
 import type { User } from "@/lib/storage";
 
 const BANNERS = [
-  { gradientFrom: "#FF8F00", gradientTo: "#FFC107", emoji: "💰", titleKey: "earnDaily" as const, subKey: "earnDailySub" as const },
-  { gradientFrom: "#1565C0", gradientTo: "#1E88E5", emoji: "🎁", titleKey: "inviteEarn" as const, subKey: "inviteEarnSub" as const },
+  { img: "https://i.ibb.co/nMYLxbKq/Screenshot-20260418-184023-Chat-GPT.jpg" },
+  { img: "https://i.ibb.co/DPDcXtkk/Screenshot-20260418-184028-Chat-GPT.jpg" },
 ];
 
 interface HomePageProps {
@@ -27,8 +27,6 @@ export default function HomePage({ user, lang, onBuy, onSell, onOrders }: HomePa
     intervalRef.current = setInterval(() => setBannerIdx((i) => (i + 1) % BANNERS.length), 3000);
     return () => { if (intervalRef.current) clearInterval(intervalRef.current); };
   }, []);
-
-  const b = BANNERS[bannerIdx];
 
   const statusBadge = (status: string) => {
     const map: Record<string, string> = { pending: "badge-yellow", success: "badge-green", cancelled: "badge-red" };
@@ -55,21 +53,33 @@ export default function HomePage({ user, lang, onBuy, onSell, onOrders }: HomePa
         </div>
       </div>
 
-      {/* Banner */}
+      {/* Banner Slider */}
       <div style={{ padding: "0 16px" }}>
-        <div style={{ background: `linear-gradient(135deg, ${b.gradientFrom}, ${b.gradientTo})`, borderRadius: "18px", padding: "22px 20px", minHeight: "130px", display: "flex", flexDirection: "column", justifyContent: "center", transition: "background 0.5s ease", position: "relative", overflow: "hidden" }}>
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-            <div>
-              <p style={{ fontSize: "10px", color: "rgba(255,255,255,0.7)", margin: "0 0 5px", fontWeight: "600", textTransform: "uppercase", letterSpacing: "0.8px" }}>Featured</p>
-              <h3 style={{ fontSize: "20px", fontWeight: "800", color: "#fff", margin: "0 0 5px", letterSpacing: "-0.3px" }}>{t[b.titleKey]}</h3>
-              <p style={{ fontSize: "12px", color: "rgba(255,255,255,0.85)", margin: 0 }}>{t[b.subKey]}</p>
+        <div style={{ borderRadius: "18px", overflow: "hidden", background: "#F0F0F0", position: "relative" }}>
+          {BANNERS.map((b, i) => (
+            <div
+              key={i}
+              style={{
+                display: i === bannerIdx ? "block" : "none",
+                width: "100%",
+              }}
+            >
+              <img
+                src={b.img}
+                alt={`Banner ${i + 1}`}
+                style={{ width: "100%", display: "block", borderRadius: "18px", objectFit: "cover", minHeight: "120px" }}
+                onError={(e) => { (e.target as HTMLImageElement).style.display = "none"; }}
+              />
             </div>
-            <span style={{ fontSize: "48px", opacity: 0.9 }}>{b.emoji}</span>
-          </div>
+          ))}
         </div>
         <div style={{ display: "flex", justifyContent: "center", gap: "6px", marginTop: "10px" }}>
           {BANNERS.map((_, i) => (
-            <div key={i} onClick={() => setBannerIdx(i)} style={{ cursor: "pointer", width: i === bannerIdx ? "18px" : "6px", height: "6px", borderRadius: i === bannerIdx ? "3px" : "50%", background: i === bannerIdx ? "#FFC107" : "#DDD", transition: "all 0.3s" }} />
+            <div
+              key={i}
+              onClick={() => setBannerIdx(i)}
+              style={{ cursor: "pointer", width: i === bannerIdx ? "18px" : "6px", height: "6px", borderRadius: i === bannerIdx ? "3px" : "50%", background: i === bannerIdx ? "#FFC107" : "#CCC", transition: "all 0.3s" }}
+            />
           ))}
         </div>
       </div>
