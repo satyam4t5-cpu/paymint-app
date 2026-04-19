@@ -153,6 +153,42 @@ export async function dbRejectOrder(orderId: string): Promise<{ error: string | 
   return { error: error?.message ?? null };
 }
 
+export async function dbGetUserOrders(phone: string): Promise<{ orders: DbOrder[]; error: string | null }> {
+  const { data, error } = await supabase
+    .from("orders")
+    .select("*")
+    .eq("phone", phone)
+    .order("created_at", { ascending: false });
+
+  if (error) return { orders: [], error: error.message };
+  return { orders: (data || []) as DbOrder[], error: null };
+}
+
+export interface DbPaymentMethod {
+  phone: string;
+  name: string;
+  upi_id: string;
+  holder_name: string;
+  method: string;
+}
+
+export async function dbSavePaymentMethod(data: DbPaymentMethod): Promise<{ error: string | null }> {
+  const { error } = await supabase
+    .from("user_payment_methods")
+    .upsert(data, { onConflict: "phone" });
+  return { error: error?.message ?? null };
+}
+
+export async function dbGetPaymentMethod(phone: string): Promise<{ data: DbPaymentMethod | null; error: string | null }> {
+  const { data, error } = await supabase
+    .from("user_payment_methods")
+    .select("*")
+    .eq("phone", phone)
+    .maybeSingle();
+  if (error) return { data: null, error: error.message };
+  return { data: data as DbPaymentMethod | null, error: null };
+}
+
 export function getPaymentSettings(): PaymentSettings {
   const raw = localStorage.getItem("paymint_payment_settings");
   if (!raw) return { upi_id: "paymint@ybl", holder_name: "Paymint Pvt Ltd", qr_url: "" };

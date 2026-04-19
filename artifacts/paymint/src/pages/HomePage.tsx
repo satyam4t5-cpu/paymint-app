@@ -1,7 +1,8 @@
 import { useState, useEffect, useRef } from "react";
-import { Bell, TrendingUp, Star, ArrowDownRight, ArrowUpRight, ChevronRight } from "lucide-react";
+import { ChevronRight, ShoppingCart, ArrowUpRight, Clock } from "lucide-react";
 import { T, Lang } from "@/lib/translations";
-import { getOrders } from "@/lib/storage";
+import { dbGetUserOrders } from "@/lib/supabase";
+import type { DbOrder } from "@/lib/supabase";
 import type { User } from "@/lib/storage";
 
 const BANNERS = [
@@ -20,156 +21,146 @@ interface HomePageProps {
 export default function HomePage({ user, lang, onBuy, onSell, onOrders }: HomePageProps) {
   const t = T[lang];
   const [bannerIdx, setBannerIdx] = useState(0);
+  const [pendingOrders, setPendingOrders] = useState<DbOrder[]>([]);
   const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
-  const orders = getOrders().slice(0, 3);
 
   useEffect(() => {
     intervalRef.current = setInterval(() => setBannerIdx((i) => (i + 1) % BANNERS.length), 3000);
     return () => { if (intervalRef.current) clearInterval(intervalRef.current); };
   }, []);
 
-  const statusBadge = (status: string) => {
-    const map: Record<string, string> = { pending: "badge-yellow", success: "badge-green", cancelled: "badge-red" };
-    const labelMap: Record<string, string> = { pending: t.pending, success: t.success, cancelled: t.cancelled };
-    return <span className={map[status] || "badge-yellow"}>{labelMap[status] || status}</span>;
-  };
+  useEffect(() => {
+    dbGetUserOrders(user.phone).then(({ orders }) => {
+      setPendingOrders(orders.filter((o) => o.status === "pending"));
+    });
+  }, [user.phone]);
 
   return (
-    <div style={{ paddingBottom: "90px" }}>
-      {/* Top Bar */}
-      <div style={{ padding: "16px 18px 12px", display: "flex", alignItems: "center", justifyContent: "space-between", background: "#fff" }}>
-        <div>
-          <p style={{ fontSize: "11px", color: "#9CA3AF", margin: 0 }}>Welcome back,</p>
-          <h2 style={{ fontSize: "19px", fontWeight: "800", color: "#1A1A2E", margin: 0, letterSpacing: "-0.3px" }}>{t.appName}</h2>
-        </div>
-        <div style={{ display: "flex", gap: "10px", alignItems: "center" }}>
-          <button style={{ background: "#F5F6FA", border: "none", borderRadius: "10px", padding: "8px", cursor: "pointer", position: "relative", display: "flex" }}>
-            <Bell size={19} color="#1A1A2E" />
-            <span style={{ position: "absolute", top: "6px", right: "6px", width: "7px", height: "7px", background: "#FFC107", borderRadius: "50%" }} />
-          </button>
-          <div style={{ width: "36px", height: "36px", background: "#FFC107", borderRadius: "10px", display: "flex", alignItems: "center", justifyContent: "center", fontWeight: "800", fontSize: "13px", color: "#1A1A2E" }}>
-            {user.phone.slice(-2)}
-          </div>
+    <div style={{ paddingBottom: "90px", background: "#F5F6FA", minHeight: "100vh" }}>
+      {/* Top Bar — Clean */}
+      <div style={{ padding: "18px 18px 14px", background: "#fff", display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+        <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
+          <div style={{ width: "32px", height: "32px", background: "#FFC107", borderRadius: "9px", display: "flex", alignItems: "center", justifyContent: "center", fontWeight: "900", fontSize: "15px", color: "#1A1A2E" }}>P</div>
+          <h2 style={{ fontSize: "20px", fontWeight: "900", color: "#1A1A2E", margin: 0, letterSpacing: "-0.5px" }}>{t.appName}</h2>
         </div>
       </div>
 
       {/* Banner Slider */}
-      <div style={{ padding: "0 16px" }}>
-        <div style={{ borderRadius: "18px", overflow: "hidden", background: "#F0F0F0", position: "relative" }}>
+      <div style={{ padding: "12px 14px 0" }}>
+        <div style={{ borderRadius: "18px", overflow: "hidden", background: "#E0E0E0" }}>
           {BANNERS.map((b, i) => (
-            <div
-              key={i}
-              style={{
-                display: i === bannerIdx ? "block" : "none",
-                width: "100%",
-              }}
-            >
+            <div key={i} style={{ display: i === bannerIdx ? "block" : "none", width: "100%" }}>
               <img
                 src={b.img}
                 alt={`Banner ${i + 1}`}
-                style={{ width: "100%", display: "block", borderRadius: "18px", objectFit: "cover", minHeight: "120px" }}
+                style={{ width: "100%", display: "block", borderRadius: "18px", objectFit: "cover", minHeight: "130px" }}
                 onError={(e) => { (e.target as HTMLImageElement).style.display = "none"; }}
               />
             </div>
           ))}
         </div>
-        <div style={{ display: "flex", justifyContent: "center", gap: "6px", marginTop: "10px" }}>
+        <div style={{ display: "flex", justifyContent: "center", gap: "6px", marginTop: "9px" }}>
           {BANNERS.map((_, i) => (
-            <div
-              key={i}
-              onClick={() => setBannerIdx(i)}
-              style={{ cursor: "pointer", width: i === bannerIdx ? "18px" : "6px", height: "6px", borderRadius: i === bannerIdx ? "3px" : "50%", background: i === bannerIdx ? "#FFC107" : "#CCC", transition: "all 0.3s" }}
-            />
+            <div key={i} onClick={() => setBannerIdx(i)} style={{ cursor: "pointer", width: i === bannerIdx ? "18px" : "6px", height: "6px", borderRadius: i === bannerIdx ? "3px" : "50%", background: i === bannerIdx ? "#FFC107" : "#CCC", transition: "all 0.3s" }} />
           ))}
         </div>
       </div>
 
-      {/* Balance Cards */}
-      <div style={{ padding: "14px 16px 0", display: "flex", gap: "10px" }}>
-        <div style={{ background: "linear-gradient(135deg, #FFF8E1, #FFFDE7)", borderRadius: "14px", padding: "14px", flex: 1, border: "1.5px solid #FFE082" }}>
-          <div style={{ display: "flex", alignItems: "center", gap: "5px", marginBottom: "5px" }}>
-            <TrendingUp size={13} color="#FF8F00" />
-            <span style={{ fontSize: "10px", fontWeight: "600", color: "#FF8F00", textTransform: "uppercase", letterSpacing: "0.5px" }}>{t.balance}</span>
+      {/* Buy & Sell Buttons */}
+      <div style={{ padding: "14px 14px 0", display: "flex", gap: "12px" }}>
+        <button
+          onClick={onBuy}
+          style={{
+            flex: 1, background: "#FFC107", border: "none", borderRadius: "16px",
+            padding: "16px 12px", cursor: "pointer",
+            display: "flex", flexDirection: "column", alignItems: "center", gap: "8px",
+            boxShadow: "0 6px 20px rgba(255,193,7,0.35)", transition: "all 0.18s"
+          }}
+          onTouchStart={(e) => { (e.currentTarget as HTMLButtonElement).style.transform = "scale(0.97)"; }}
+          onTouchEnd={(e) => { (e.currentTarget as HTMLButtonElement).style.transform = "scale(1)"; }}
+        >
+          <div style={{ width: "38px", height: "38px", background: "rgba(26,26,46,0.12)", borderRadius: "12px", display: "flex", alignItems: "center", justifyContent: "center" }}>
+            <ShoppingCart size={20} color="#1A1A2E" />
           </div>
-          <p style={{ fontSize: "20px", fontWeight: "800", color: "#1A1A2E", margin: 0 }}>₹{user.balance.toFixed(2)}</p>
-          <p style={{ fontSize: "10px", color: "#9CA3AF", margin: "2px 0 0" }}>Available</p>
-        </div>
-        <div style={{ background: "linear-gradient(135deg, #E8F5E9, #F1F8E9)", borderRadius: "14px", padding: "14px", flex: 1, border: "1.5px solid #A5D6A7" }}>
-          <div style={{ display: "flex", alignItems: "center", gap: "5px", marginBottom: "5px" }}>
-            <Star size={13} color="#2E7D32" />
-            <span style={{ fontSize: "10px", fontWeight: "600", color: "#2E7D32", textTransform: "uppercase", letterSpacing: "0.5px" }}>{t.totalEarnings}</span>
+          <span style={{ fontSize: "15px", fontWeight: "800", color: "#1A1A2E" }}>{t.buy}</span>
+          <span style={{ fontSize: "10px", color: "rgba(26,26,46,0.5)", fontWeight: "600" }}>5.5% Reward</span>
+        </button>
+
+        <button
+          onClick={onSell}
+          style={{
+            flex: 1, background: "#fff", border: "2px solid #F0F0F0", borderRadius: "16px",
+            padding: "16px 12px", cursor: "pointer",
+            display: "flex", flexDirection: "column", alignItems: "center", gap: "8px",
+            boxShadow: "0 4px 16px rgba(0,0,0,0.06)", transition: "all 0.18s"
+          }}
+          onTouchStart={(e) => { (e.currentTarget as HTMLButtonElement).style.transform = "scale(0.97)"; }}
+          onTouchEnd={(e) => { (e.currentTarget as HTMLButtonElement).style.transform = "scale(1)"; }}
+        >
+          <div style={{ width: "38px", height: "38px", background: "#FFF8E1", borderRadius: "12px", display: "flex", alignItems: "center", justifyContent: "center" }}>
+            <ArrowUpRight size={20} color="#FF8F00" />
           </div>
-          <p style={{ fontSize: "20px", fontWeight: "800", color: "#1A1A2E", margin: 0 }}>₹0.00</p>
-          <p style={{ fontSize: "10px", color: "#9CA3AF", margin: "2px 0 0" }}>Total Earned</p>
-        </div>
+          <span style={{ fontSize: "15px", fontWeight: "800", color: "#1A1A2E" }}>{t.sell}</span>
+          <span style={{ fontSize: "10px", color: "#B0B0B0", fontWeight: "600" }}>Withdraw</span>
+        </button>
       </div>
 
-      {/* Buy & Sell */}
-      <div style={{ padding: "14px 16px 0" }}>
-        <p style={{ fontSize: "10px", fontWeight: "700", textTransform: "uppercase", letterSpacing: "0.8px", color: "#B0B0B0", marginBottom: "10px" }}>Quick Actions</p>
-        <div style={{ display: "flex", gap: "10px" }}>
-          <button className="pm-btn-yellow" style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: "7px" }} onClick={onBuy}>
-            <ArrowDownRight size={17} />{t.buy}
-          </button>
-          <button className="pm-btn-gray" style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: "7px" }} onClick={onSell}>
-            <ArrowUpRight size={17} />{t.sell}
-          </button>
+      {/* Pending Orders */}
+      {pendingOrders.length > 0 && (
+        <div style={{ padding: "14px 14px 0" }}>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "10px" }}>
+            <p style={{ fontSize: "12px", fontWeight: "700", color: "#9CA3AF", margin: 0, textTransform: "uppercase", letterSpacing: "0.8px" }}>Pending Orders</p>
+            <span onClick={onOrders} style={{ fontSize: "12px", color: "#FFC107", fontWeight: "700", cursor: "pointer", display: "flex", alignItems: "center", gap: "2px" }}>
+              View All <ChevronRight size={13} />
+            </span>
+          </div>
+          <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
+            {pendingOrders.slice(0, 3).map((o) => (
+              <div key={o.order_id} style={{ background: "#fff", borderRadius: "14px", padding: "13px 15px", display: "flex", alignItems: "center", justifyContent: "space-between", boxShadow: "0 2px 8px rgba(0,0,0,0.05)" }}>
+                <div style={{ display: "flex", alignItems: "center", gap: "11px" }}>
+                  <div style={{ width: "36px", height: "36px", background: "#FFF8E1", borderRadius: "10px", display: "flex", alignItems: "center", justifyContent: "center" }}>
+                    <Clock size={16} color="#F59E0B" />
+                  </div>
+                  <div>
+                    <p style={{ fontSize: "13px", fontWeight: "700", color: "#1A1A2E", margin: "0 0 2px" }}>Buy Order</p>
+                    <p style={{ fontSize: "10px", color: "#B0B0B0", margin: 0 }}>{o.order_id} · {o.date}</p>
+                  </div>
+                </div>
+                <div style={{ textAlign: "right" }}>
+                  <p style={{ fontSize: "15px", fontWeight: "800", color: "#1A1A2E", margin: "0 0 3px" }}>₹{o.amount}</p>
+                  <span style={{ fontSize: "10px", fontWeight: "700", color: "#F59E0B", background: "#FFFBEB", borderRadius: "5px", padding: "2px 7px" }}>PENDING</span>
+                </div>
+              </div>
+            ))}
+          </div>
         </div>
-      </div>
+      )}
 
-      {/* User Guide & Safety Tips */}
-      <div style={{ padding: "14px 16px 0" }}>
-        <div style={{ background: "#fff", borderRadius: "14px", padding: "14px 16px", boxShadow: "0 2px 8px rgba(0,0,0,0.04)" }}>
-          <div style={{ display: "flex", alignItems: "center", gap: "8px", marginBottom: "12px" }}>
+      {/* User Guide */}
+      <div style={{ padding: "14px 14px 0" }}>
+        <div style={{ background: "#fff", borderRadius: "16px", padding: "16px", boxShadow: "0 2px 8px rgba(0,0,0,0.04)" }}>
+          <div style={{ display: "flex", alignItems: "center", gap: "8px", marginBottom: "14px" }}>
             <span style={{ fontSize: "16px" }}>📋</span>
             <h4 style={{ fontSize: "13px", fontWeight: "800", color: "#1A1A2E", margin: 0 }}>User Guide & Safety Tips</h4>
           </div>
 
-          {/* Section: How to Buy */}
-          <div style={{ marginBottom: "12px" }}>
-            <p style={{ fontSize: "11px", fontWeight: "700", color: "#FF8F00", margin: "0 0 5px", display: "flex", alignItems: "center", gap: "5px" }}>
-              <span style={{ width: "8px", height: "8px", borderRadius: "50%", background: "#16A34A", display: "inline-block" }} />
-              How to Buy
-            </p>
-            {["Select order amount from Buy section", "Choose your UPI payment method", "Complete payment using your UPI app", "Enter the correct UTR (transaction ID)", "Upload a valid payment screenshot", "Submit and wait for confirmation"].map((tip, i) => (
-              <p key={i} style={{ fontSize: "11px", color: "#555", margin: "0 0 3px", paddingLeft: "13px", lineHeight: "1.5" }}>• {tip}</p>
-            ))}
-          </div>
+          {[
+            { color: "#16A34A", label: "How to Buy", tips: ["Select order amount from Buy section", "Choose your UPI payment method", "Complete payment using your UPI app", "Enter the correct UTR (transaction ID)", "Upload a valid payment screenshot", "Submit and wait for confirmation"] },
+            { color: "#F59E0B", label: "Important Guidelines", tips: ["Always enter the correct UTR number", "Upload a clear and valid screenshot", "Complete your order within the time limit", "Do not leave the process incomplete"] },
+            { color: "#EF4444", label: "Security Warning", tips: ["Never share your password with anyone", "Never share OTP with anyone", "Our support will NEVER ask for your password", "If anyone asks for password, it is a fraud"] },
+            { color: "#7C3AED", label: "Fraud Protection", tips: ["Do not trust unknown calls or messages", "Only use official app support", "Avoid dealing outside the platform"] },
+          ].map((section) => (
+            <div key={section.label} style={{ marginBottom: "12px" }}>
+              <p style={{ fontSize: "11px", fontWeight: "700", color: section.color, margin: "0 0 5px", display: "flex", alignItems: "center", gap: "5px" }}>
+                <span style={{ width: "7px", height: "7px", borderRadius: "50%", background: section.color, display: "inline-block", flexShrink: 0 }} />
+                {section.label}
+              </p>
+              {section.tips.map((tip, i) => (
+                <p key={i} style={{ fontSize: "11px", color: "#666", margin: "0 0 3px", paddingLeft: "12px", lineHeight: "1.5" }}>• {tip}</p>
+              ))}
+            </div>
+          ))}
 
-          {/* Section: Important */}
-          <div style={{ marginBottom: "12px" }}>
-            <p style={{ fontSize: "11px", fontWeight: "700", color: "#F59E0B", margin: "0 0 5px", display: "flex", alignItems: "center", gap: "5px" }}>
-              <span style={{ width: "8px", height: "8px", borderRadius: "50%", background: "#F59E0B", display: "inline-block" }} />
-              Important Guidelines
-            </p>
-            {["Always enter the correct UTR number", "Upload a clear and valid screenshot", "Complete your order within the time limit", "Do not leave the process incomplete"].map((tip, i) => (
-              <p key={i} style={{ fontSize: "11px", color: "#555", margin: "0 0 3px", paddingLeft: "13px", lineHeight: "1.5" }}>• {tip}</p>
-            ))}
-          </div>
-
-          {/* Section: Security */}
-          <div style={{ marginBottom: "12px" }}>
-            <p style={{ fontSize: "11px", fontWeight: "700", color: "#EF4444", margin: "0 0 5px", display: "flex", alignItems: "center", gap: "5px" }}>
-              <span style={{ width: "8px", height: "8px", borderRadius: "50%", background: "#EF4444", display: "inline-block" }} />
-              Security Warning
-            </p>
-            {["Never share your password with anyone", "Never share OTP with anyone", "Our support will NEVER ask for your password", "If anyone asks for password, it is a fraud"].map((tip, i) => (
-              <p key={i} style={{ fontSize: "11px", color: "#555", margin: "0 0 3px", paddingLeft: "13px", lineHeight: "1.5" }}>• {tip}</p>
-            ))}
-          </div>
-
-          {/* Section: Fraud */}
-          <div style={{ marginBottom: "10px" }}>
-            <p style={{ fontSize: "11px", fontWeight: "700", color: "#7C3AED", margin: "0 0 5px", display: "flex", alignItems: "center", gap: "5px" }}>
-              <span style={{ width: "8px", height: "8px", borderRadius: "50%", background: "#7C3AED", display: "inline-block" }} />
-              Fraud Protection
-            </p>
-            {["Do not trust unknown calls or messages", "Only use official app support", "Avoid dealing outside the platform"].map((tip, i) => (
-              <p key={i} style={{ fontSize: "11px", color: "#555", margin: "0 0 3px", paddingLeft: "13px", lineHeight: "1.5" }}>• {tip}</p>
-            ))}
-          </div>
-
-          {/* Tip */}
           <div style={{ background: "#FFF8E1", borderRadius: "9px", padding: "9px 11px", display: "flex", alignItems: "flex-start", gap: "7px" }}>
             <span style={{ fontSize: "13px" }}>💡</span>
             <p style={{ fontSize: "11px", color: "#FF8F00", fontWeight: "600", margin: 0, lineHeight: "1.5" }}>
@@ -178,32 +169,6 @@ export default function HomePage({ user, lang, onBuy, onSell, onOrders }: HomePa
           </div>
         </div>
       </div>
-
-      {/* Recent Orders */}
-      {orders.length > 0 && (
-        <div style={{ padding: "14px 16px 0" }}>
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "10px" }}>
-            <p style={{ fontSize: "10px", fontWeight: "700", textTransform: "uppercase", letterSpacing: "0.8px", color: "#B0B0B0", margin: 0 }}>{t.orderHistory}</p>
-            <span onClick={onOrders} style={{ fontSize: "12px", color: "#FFC107", fontWeight: "600", cursor: "pointer", display: "flex", alignItems: "center", gap: "2px" }}>
-              View All <ChevronRight size={13} />
-            </span>
-          </div>
-          <div className="pm-card" style={{ padding: "4px 14px" }}>
-            {orders.map((o) => (
-              <div key={o.id} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "12px 0", borderBottom: "1px solid #F5F5F5" }}>
-                <div>
-                  <p style={{ fontWeight: "700", color: "#1A1A2E", fontSize: "13px", margin: "0 0 2px" }}>{t.buy} Order</p>
-                  <p style={{ fontSize: "11px", color: "#9CA3AF", margin: 0 }}>{o.id} · {o.date}</p>
-                </div>
-                <div style={{ textAlign: "right" }}>
-                  <p style={{ fontWeight: "700", color: "#1A1A2E", fontSize: "13px", margin: "0 0 4px" }}>₹{o.amount}</p>
-                  {statusBadge(o.status)}
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
     </div>
   );
 }

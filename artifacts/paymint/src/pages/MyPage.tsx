@@ -1,8 +1,10 @@
 import { useState, useRef } from "react";
-import { Copy, CheckCircle, Globe, LogOut, ChevronRight, Camera, Edit2, X } from "lucide-react";
+import { Copy, CheckCircle, Globe, LogOut, ChevronRight, Edit2, X } from "lucide-react";
 import { T, Lang } from "@/lib/translations";
 import type { User as UserType } from "@/lib/storage";
 import { updateUserLanguage, clearUser } from "@/lib/storage";
+
+const DEFAULT_AVATAR = "https://i.ibb.co/mwCw9Nv/file-0000000095b47208b07f346bfd309320.png";
 
 interface MyPageProps {
   user: UserType;
@@ -10,23 +12,21 @@ interface MyPageProps {
   onLangChange: (lang: Lang) => void;
   onLogout: () => void;
   onTransactions: () => void;
+  onCollection: () => void;
 }
 
 const GRID_ITEMS = [
-  { emoji: "💰", bg: "#E8F5E9", label: "Wallet", key: "wallet" },
-  { emoji: "🔔", bg: "#FBE9E7", label: "My Appeal", key: "appeal" },
+  { emoji: "💳", bg: "#E8F5E9", label: "Collection", key: "collection" },
   { emoji: "📋", bg: "#FFF8E1", label: "Transactions", key: "transactions" },
-  { emoji: "📖", bg: "#E8EAF6", label: "Buying Guide", key: "buyGuide" },
-  { emoji: "📈", bg: "#FCE4EC", label: "Selling Guide", key: "sellGuide" },
   { emoji: "⚙️", bg: "#ECEFF1", label: "Settings", key: "settings" },
 ];
 
-export default function MyPage({ user, lang, onLangChange, onLogout, onTransactions }: MyPageProps) {
+export default function MyPage({ user, lang, onLangChange, onLogout, onTransactions, onCollection }: MyPageProps) {
   const t = T[lang];
   const [copiedUID, setCopiedUID] = useState(false);
   const [showLogout, setShowLogout] = useState(false);
   const [showLang, setShowLang] = useState(false);
-  const [avatar, setAvatar] = useState<string | null>(() => localStorage.getItem("paymint_avatar"));
+  const [avatar, setAvatar] = useState<string>(() => localStorage.getItem("paymint_avatar") || DEFAULT_AVATAR);
   const [nickname, setNickname] = useState(() => localStorage.getItem("paymint_nickname") || "");
   const [editingNick, setEditingNick] = useState(false);
   const [nickInput, setNickInput] = useState("");
@@ -57,11 +57,6 @@ export default function MyPage({ user, lang, onLangChange, onLogout, onTransacti
     setEditingNick(false);
   }
 
-  function startEditNick() {
-    setNickInput(nickname);
-    setEditingNick(true);
-  }
-
   function switchLang(l: Lang) {
     updateUserLanguage(l);
     onLangChange(l);
@@ -75,6 +70,7 @@ export default function MyPage({ user, lang, onLangChange, onLogout, onTransacti
 
   function handleGridClick(key: string) {
     if (key === "transactions") onTransactions();
+    else if (key === "collection") onCollection();
   }
 
   const displayName = nickname || `+91 ${user.phone}`;
@@ -84,36 +80,33 @@ export default function MyPage({ user, lang, onLangChange, onLogout, onTransacti
       {/* Header */}
       <div style={{ padding: "14px 18px", display: "flex", alignItems: "center", justifyContent: "space-between", background: "#fff", borderBottom: "1px solid #F0F0F0" }}>
         <h2 style={{ fontSize: "19px", fontWeight: "800", color: "#1A1A2E", margin: 0 }}>{t.appName}</h2>
-        <button
-          onClick={() => setShowLang(true)}
-          style={{ background: "#F5F6FA", border: "none", borderRadius: "10px", padding: "7px 12px", cursor: "pointer", display: "flex", alignItems: "center", gap: "5px" }}
-        >
+        <button onClick={() => setShowLang(true)} style={{ background: "#F5F6FA", border: "none", borderRadius: "10px", padding: "7px 12px", cursor: "pointer", display: "flex", alignItems: "center", gap: "5px" }}>
           <Globe size={15} color="#1A1A2E" />
           <span style={{ fontSize: "12px", fontWeight: "700", color: "#1A1A2E" }}>{lang === "en" ? "EN" : "HI"}</span>
         </button>
       </div>
 
       <div style={{ padding: "14px 16px 0" }}>
-
-        {/* PROFILE CARD — Compact Row */}
-        <div style={{ background: "#fff", borderRadius: "16px", padding: "14px 16px", marginBottom: "10px", display: "flex", alignItems: "center", gap: "14px", boxShadow: "0 2px 8px rgba(0,0,0,0.05)" }}>
-          {/* Avatar */}
+        {/* PROFILE CARD */}
+        <div style={{ background: "#fff", borderRadius: "16px", padding: "16px", marginBottom: "10px", display: "flex", alignItems: "center", gap: "14px", boxShadow: "0 2px 8px rgba(0,0,0,0.05)" }}>
+          {/* Circular Avatar */}
           <div style={{ position: "relative", flexShrink: 0 }}>
             <div
               onClick={() => avatarRef.current?.click()}
-              style={{
-                width: "54px", height: "54px", borderRadius: "14px",
-                background: avatar ? "transparent" : "linear-gradient(135deg,#FFC107,#FF8F00)",
-                overflow: "hidden", cursor: "pointer", display: "flex", alignItems: "center",
-                justifyContent: "center", border: "2px solid #FFE082"
-              }}
+              style={{ width: "60px", height: "60px", borderRadius: "50%", overflow: "hidden", cursor: "pointer", border: "2.5px solid #FFE082", flexShrink: 0 }}
             >
-              {avatar
-                ? <img src={avatar} alt="avatar" style={{ width: "100%", height: "100%", objectFit: "cover" }} />
-                : <span style={{ fontSize: "20px", fontWeight: "900", color: "#fff" }}>{user.phone.slice(-1)}</span>}
+              <img
+                src={avatar}
+                alt="avatar"
+                style={{ width: "100%", height: "100%", objectFit: "cover", transition: "opacity 0.25s" }}
+                onError={(e) => { (e.target as HTMLImageElement).src = DEFAULT_AVATAR; }}
+              />
             </div>
-            <div style={{ position: "absolute", bottom: "-3px", right: "-3px", background: "#FFC107", borderRadius: "50%", width: "18px", height: "18px", display: "flex", alignItems: "center", justifyContent: "center", border: "2px solid #fff" }}>
-              <Camera size={9} color="#1A1A2E" />
+            <div
+              onClick={() => avatarRef.current?.click()}
+              style={{ position: "absolute", bottom: "0px", right: "-2px", background: "#FFC107", borderRadius: "50%", width: "20px", height: "20px", display: "flex", alignItems: "center", justifyContent: "center", border: "2px solid #fff", cursor: "pointer" }}
+            >
+              <Edit2 size={9} color="#1A1A2E" />
             </div>
             <input ref={avatarRef} type="file" accept="image/*" style={{ display: "none" }} onChange={handleAvatarChange} />
           </div>
@@ -139,29 +132,23 @@ export default function MyPage({ user, lang, onLangChange, onLogout, onTransacti
             ) : (
               <div style={{ display: "flex", alignItems: "center", gap: "6px", marginBottom: "2px" }}>
                 <span style={{ fontSize: "14px", fontWeight: "700", color: "#1A1A2E", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{displayName}</span>
-                <button onClick={startEditNick} style={{ background: "none", border: "none", cursor: "pointer", padding: "2px", display: "flex", flexShrink: 0 }}>
+                <button onClick={() => { setNickInput(nickname); setEditingNick(true); }} style={{ background: "none", border: "none", cursor: "pointer", padding: "2px", display: "flex", flexShrink: 0 }}>
                   <Edit2 size={12} color="#C0C0C0" />
                 </button>
               </div>
             )}
-            <div style={{ display: "flex", alignItems: "center", gap: "5px" }}>
+            <div style={{ display: "flex", alignItems: "center", gap: "5px", marginBottom: "1px" }}>
               <span style={{ fontSize: "11px", color: "#B0B0B0" }}>UID: {user.uid}</span>
               <button onClick={copyUID} style={{ background: "none", border: "none", cursor: "pointer", padding: "1px", display: "flex" }}>
                 {copiedUID ? <CheckCircle size={11} color="#FFC107" /> : <Copy size={11} color="#CCC" />}
               </button>
             </div>
-            {nickname && (
-              <span style={{ fontSize: "11px", color: "#B0B0B0" }}>+91 {user.phone}</span>
-            )}
+            {nickname && <span style={{ fontSize: "11px", color: "#B0B0B0" }}>+91 {user.phone}</span>}
           </div>
         </div>
 
-        {/* BALANCE CARD — Compact */}
-        <div style={{
-          background: "linear-gradient(135deg, #1A1A2E, #2D2D54)",
-          borderRadius: "16px", padding: "14px 16px", marginBottom: "10px",
-          position: "relative", overflow: "hidden"
-        }}>
+        {/* BALANCE CARD */}
+        <div style={{ background: "linear-gradient(135deg, #1A1A2E, #2D2D54)", borderRadius: "16px", padding: "14px 16px", marginBottom: "10px", position: "relative", overflow: "hidden" }}>
           <div style={{ position: "absolute", top: "-12px", right: "-12px", width: "70px", height: "70px", background: "rgba(255,193,7,0.07)", borderRadius: "50%" }} />
           <p style={{ fontSize: "10px", color: "rgba(255,255,255,0.5)", margin: "0 0 3px", fontWeight: "600", textTransform: "uppercase", letterSpacing: "0.5px" }}>{t.totalBalance}</p>
           <p style={{ fontSize: "22px", fontWeight: "800", color: "#fff", margin: "0 0 10px", letterSpacing: "-0.3px" }}>₹{user.balance.toFixed(2)}</p>
@@ -177,11 +164,7 @@ export default function MyPage({ user, lang, onLangChange, onLogout, onTransacti
             <button
               key={item.key}
               onClick={() => handleGridClick(item.key)}
-              style={{
-                background: "#fff", border: "1.5px solid #F0F0F0", borderRadius: "14px",
-                padding: "13px 6px", display: "flex", flexDirection: "column",
-                alignItems: "center", gap: "7px", cursor: "pointer", transition: "all 0.18s"
-              }}
+              style={{ background: "#fff", border: "1.5px solid #F0F0F0", borderRadius: "14px", padding: "13px 6px", display: "flex", flexDirection: "column", alignItems: "center", gap: "7px", cursor: "pointer", transition: "all 0.18s" }}
               onMouseEnter={(e) => { (e.currentTarget as HTMLButtonElement).style.borderColor = "#FFC107"; (e.currentTarget as HTMLButtonElement).style.background = "#FFFDF0"; }}
               onMouseLeave={(e) => { (e.currentTarget as HTMLButtonElement).style.borderColor = "#F0F0F0"; (e.currentTarget as HTMLButtonElement).style.background = "#fff"; }}
             >
@@ -193,38 +176,31 @@ export default function MyPage({ user, lang, onLangChange, onLogout, onTransacti
           ))}
         </div>
 
-        {/* HELP CENTER ROW */}
-        <div style={{ background: "#fff", borderRadius: "14px", padding: "12px 14px", marginBottom: "10px", display: "flex", alignItems: "center", justifyContent: "space-between", cursor: "pointer", boxShadow: "0 1px 4px rgba(0,0,0,0.04)" }}>
+        {/* HELP CENTER */}
+        <button
+          onClick={() => window.open("https://t.me/+cBoMpsTRfsRmZmE9", "_blank")}
+          style={{ width: "100%", background: "#fff", border: "none", borderRadius: "14px", padding: "13px 14px", marginBottom: "10px", display: "flex", alignItems: "center", justifyContent: "space-between", cursor: "pointer", boxShadow: "0 1px 4px rgba(0,0,0,0.04)" }}
+        >
           <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
             <div style={{ width: "32px", height: "32px", background: "#FFF8E1", borderRadius: "9px", display: "flex", alignItems: "center", justifyContent: "center", fontSize: "15px" }}>❓</div>
             <span style={{ fontWeight: "600", color: "#1A1A2E", fontSize: "13px" }}>{t.helpCenter}</span>
           </div>
           <ChevronRight size={15} color="#BDBDBD" />
-        </div>
+        </button>
 
-        {/* LOGOUT — Centered */}
+        {/* LOGOUT */}
         <div style={{ display: "flex", justifyContent: "center", marginTop: "20px" }}>
-          <button
-            onClick={() => setShowLogout(true)}
-            style={{
-              background: "#FFF5F5", border: "1.5px solid #FECACA", borderRadius: "12px",
-              padding: "11px 44px", cursor: "pointer", display: "flex", alignItems: "center",
-              gap: "8px", color: "#EF4444", fontWeight: "700", fontSize: "14px", transition: "all 0.2s"
-            }}
-          >
+          <button onClick={() => setShowLogout(true)} style={{ background: "#FFF5F5", border: "1.5px solid #FECACA", borderRadius: "12px", padding: "11px 44px", cursor: "pointer", display: "flex", alignItems: "center", gap: "8px", color: "#EF4444", fontWeight: "700", fontSize: "14px" }}>
             <LogOut size={16} />
             {t.logout}
           </button>
         </div>
       </div>
 
-      {/* LOGOUT MODAL — Centered Overlay */}
+      {/* LOGOUT MODAL */}
       {showLogout && (
-        <div
-          style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.55)", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 1000, backdropFilter: "blur(5px)", padding: "24px" }}
-          onClick={(e) => { if (e.target === e.currentTarget) setShowLogout(false); }}
-        >
-          <div style={{ background: "#fff", borderRadius: "22px", padding: "28px 24px", width: "100%", maxWidth: "310px", boxShadow: "0 24px 60px rgba(0,0,0,0.18)", animation: "fadeUp 0.2s ease" }}>
+        <div style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.55)", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 1000, backdropFilter: "blur(5px)", padding: "24px" }} onClick={(e) => { if (e.target === e.currentTarget) setShowLogout(false); }}>
+          <div style={{ background: "#fff", borderRadius: "22px", padding: "28px 24px", width: "100%", maxWidth: "310px", boxShadow: "0 24px 60px rgba(0,0,0,0.18)" }}>
             <div style={{ textAlign: "center", marginBottom: "22px" }}>
               <div style={{ width: "50px", height: "50px", background: "#FFF5F5", borderRadius: "14px", display: "flex", alignItems: "center", justifyContent: "center", margin: "0 auto 14px" }}>
                 <LogOut size={22} color="#EF4444" />
@@ -233,18 +209,8 @@ export default function MyPage({ user, lang, onLangChange, onLogout, onTransacti
               <p style={{ fontSize: "13px", color: "#9CA3AF", margin: 0, lineHeight: "1.5" }}>Are you sure you want to logout?</p>
             </div>
             <div style={{ display: "flex", gap: "10px" }}>
-              <button
-                onClick={() => setShowLogout(false)}
-                style={{ flex: 1, background: "#F5F6FA", border: "none", borderRadius: "11px", padding: "12px", cursor: "pointer", fontWeight: "700", fontSize: "13px", color: "#555" }}
-              >
-                Cancel
-              </button>
-              <button
-                onClick={handleLogout}
-                style={{ flex: 1, background: "#EF4444", border: "none", borderRadius: "11px", padding: "12px", cursor: "pointer", fontWeight: "700", fontSize: "13px", color: "#fff" }}
-              >
-                Confirm Logout
-              </button>
+              <button onClick={() => setShowLogout(false)} style={{ flex: 1, background: "#F5F6FA", border: "none", borderRadius: "11px", padding: "12px", cursor: "pointer", fontWeight: "700", fontSize: "13px", color: "#555" }}>Cancel</button>
+              <button onClick={handleLogout} style={{ flex: 1, background: "#EF4444", border: "none", borderRadius: "11px", padding: "12px", cursor: "pointer", fontWeight: "700", fontSize: "13px", color: "#fff" }}>Confirm Logout</button>
             </div>
           </div>
         </div>
@@ -252,10 +218,7 @@ export default function MyPage({ user, lang, onLangChange, onLogout, onTransacti
 
       {/* LANGUAGE MODAL */}
       {showLang && (
-        <div
-          style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.5)", display: "flex", alignItems: "flex-end", justifyContent: "center", zIndex: 1000, backdropFilter: "blur(4px)" }}
-          onClick={(e) => { if (e.target === e.currentTarget) setShowLang(false); }}
-        >
+        <div style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.5)", display: "flex", alignItems: "flex-end", justifyContent: "center", zIndex: 1000, backdropFilter: "blur(4px)" }} onClick={(e) => { if (e.target === e.currentTarget) setShowLang(false); }}>
           <div style={{ background: "#fff", borderRadius: "22px 22px 0 0", padding: "22px 20px 36px", width: "100%", maxWidth: "430px" }}>
             <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "16px" }}>
               <h3 style={{ fontSize: "16px", fontWeight: "800", color: "#1A1A2E", margin: 0 }}>{t.language}</h3>
@@ -279,13 +242,6 @@ export default function MyPage({ user, lang, onLangChange, onLogout, onTransacti
           </div>
         </div>
       )}
-
-      <style>{`
-        @keyframes fadeUp {
-          from { opacity: 0; transform: translateY(16px); }
-          to { opacity: 1; transform: translateY(0); }
-        }
-      `}</style>
     </div>
   );
 }
